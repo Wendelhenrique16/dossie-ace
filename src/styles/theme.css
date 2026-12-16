@@ -641,7 +641,7 @@
 /* ================= ANIMAÇÕES TERMINAL + WEB ANTIGA (SÓ MODO ESCURO) =================
  * Tudo abaixo vive em .theme-root[data-theme='dark']. O modo claro não recebe
  * nenhuma destas regras. Durações entre 150ms e 300ms, CSS puro.
- * Classes que o CharacterCreate usa: .step-content-enter, .step-nav-item,
+ * Classes que o CharacterCreate usa: .step-main (filhos diretos das <section> dos passos), .step-nav-item,
  * .is-active, .step-load-line (via StepLoadLine) e FlashValue/ScrambleText.
  */
 
@@ -658,15 +658,15 @@
   }
 }
 
-.theme-root[data-theme='dark'] .step-content-enter > * {
+.theme-root[data-theme='dark'] .step-main > section > * {
   animation: ace-block-in 200ms steps(6, end) backwards;
 }
-.theme-root[data-theme='dark'] .step-content-enter > *:nth-child(2) { animation-delay: 30ms; }
-.theme-root[data-theme='dark'] .step-content-enter > *:nth-child(3) { animation-delay: 60ms; }
-.theme-root[data-theme='dark'] .step-content-enter > *:nth-child(4) { animation-delay: 90ms; }
-.theme-root[data-theme='dark'] .step-content-enter > *:nth-child(5) { animation-delay: 120ms; }
-.theme-root[data-theme='dark'] .step-content-enter > *:nth-child(6) { animation-delay: 150ms; }
-.theme-root[data-theme='dark'] .step-content-enter > *:nth-child(n + 7) { animation-delay: 180ms; }
+.theme-root[data-theme='dark'] .step-main > section > *:nth-child(2) { animation-delay: 30ms; }
+.theme-root[data-theme='dark'] .step-main > section > *:nth-child(3) { animation-delay: 60ms; }
+.theme-root[data-theme='dark'] .step-main > section > *:nth-child(4) { animation-delay: 90ms; }
+.theme-root[data-theme='dark'] .step-main > section > *:nth-child(5) { animation-delay: 120ms; }
+.theme-root[data-theme='dark'] .step-main > section > *:nth-child(6) { animation-delay: 150ms; }
+.theme-root[data-theme='dark'] .step-main > section > *:nth-child(n + 7) { animation-delay: 180ms; }
 
 /* --- Linha de status ao trocar de passo --- */
 
@@ -806,7 +806,7 @@
 /* --- Acessibilidade: sem movimento --- */
 
 @media (prefers-reduced-motion: reduce) {
-  .theme-root[data-theme='dark'] .step-content-enter > *,
+  .theme-root[data-theme='dark'] .step-main > section > *,
   .theme-root[data-theme='dark'] .step-load-line,
   .theme-root[data-theme='dark'] .modal-overlay,
   .theme-root[data-theme='dark'] .modal-window,

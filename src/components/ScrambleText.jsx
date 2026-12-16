@@ -1,13 +1,13 @@
 // src/components/ScrambleText.jsx
-// Mostra um texto e, quando ele muda (ex.: item sorteado), embaralha os
-// caracteres por ~200ms antes de assentar no valor final. Não anima na
-// primeira renderização nem com prefers-reduced-motion.
+// Mostra um texto e, quando ele aparece ou muda (ex.: item sorteado), embaralha
+// os caracteres por ~200ms antes de assentar no valor final. Só anima no tema
+// escuro e fora de prefers-reduced-motion; no claro mostra o texto direto.
 //
 // Uso: <ScrambleText text={aspecto.nome} />
 
 import { useEffect, useRef, useState } from 'react';
 
-const GLYPHS = '!<>-_\\/[]{}=+*^?#%&@01';
+const GLYPHS = '!<>-_/[]{}=+*^?#%&@01';
 const FRAMES = 4;
 const FRAME_MS = 50; // 4 x 50ms = ~200ms
 
@@ -24,17 +24,12 @@ function scramble(text, progress) {
 
 export default function ScrambleText({ text, className = '' }) {
   const [scrambled, setScrambled] = useState(null);
-  const isFirstRender = useRef(true);
+  const ref = useRef(null);
 
   useEffect(() => {
-    if (isFirstRender.current) {
-      isFirstRender.current = false;
-      return;
-    }
-    const reduced =
-      typeof window !== 'undefined' &&
-      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-    if (reduced || typeof text !== 'string' || text.length === 0) return;
+    const isDark = ref.current?.closest('.theme-root')?.dataset.theme === 'dark';
+    const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    if (!isDark || reduced || typeof text !== 'string' || text.length === 0) return;
 
     let frame = 0;
     const timer = setInterval(() => {
@@ -56,7 +51,7 @@ export default function ScrambleText({ text, className = '' }) {
 
   const active = scrambled !== null;
   return (
-    <span className={`${active ? 'scramble-active' : ''} ${className}`.trim()}>
+    <span ref={ref} className={`${active ? 'scramble-active' : ''} ${className}`.trim()}>
       {active ? scrambled : text}
     </span>
   );
