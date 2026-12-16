@@ -1,8 +1,13 @@
 // src/components/modals/PhysicalParametersModal.jsx
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useEffect } from 'react';
+import { playModalOpen } from '../../lib/soundEngine';
 import { calculatePhysicalParameters, buildPhysicalParametersMarkdown } from '../../logic/physicalParameters';
 
 export default function PhysicalParametersModal({ sheet, onClose }) {
+  useEffect(() => {
+    playModalOpen();
+  }, []);
+
   const [copied, setCopied] = useState(false);
 
   const markdown = useMemo(() => {

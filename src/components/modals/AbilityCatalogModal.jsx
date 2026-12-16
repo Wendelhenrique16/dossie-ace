@@ -3,9 +3,15 @@
 // devolve a habilidade escolhida pro pai (que cria uma instância editável)
 // e fecha o modal.
 
+import { useEffect } from 'react';
+import { playModalOpen } from '../../lib/soundEngine';
 import { groupAbilitiesByCategory } from '../../data/abilities';
 
 export default function AbilityCatalogModal({ onSelect, onClose, filterCategory, title }) {
+  useEffect(() => {
+    playModalOpen();
+  }, []);
+
   const groups = groupAbilitiesByCategory().filter(
     (group) => !filterCategory || group.categoryId === filterCategory
   );

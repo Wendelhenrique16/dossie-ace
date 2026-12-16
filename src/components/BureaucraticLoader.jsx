@@ -6,6 +6,7 @@
 // terminado.
 
 import { useEffect, useState } from 'react';
+import { playTick, playConfirm } from '../lib/soundEngine';
 
 const DEFAULT_MESSAGES = [
   'Validando credenciais do ministério...',
@@ -53,6 +54,7 @@ export default function BureaucraticLoader({
         // Pausa intencional de 1.5s em 99% antes de finalizar
         setTimeout(() => {
           setProgress(100);
+          playConfirm();
           setTimeout(() => onComplete?.(), 200);
         }, 1500);
       }
@@ -61,6 +63,7 @@ export default function BureaucraticLoader({
 
     const messageInterval = setInterval(() => {
       setMessageIndex((i) => (i + 1) % messages.length);
+      playTick();
     }, 900);
 
     return () => {

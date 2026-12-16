@@ -5,7 +5,8 @@
 // terreno pra futura regra de "qual pacote libera qual atributo"), mas na
 // tela o jogador só vê o total — sem separação visual por pacote.
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { playModalOpen } from '../../lib/soundEngine';
 import { BACKGROUND_PACKAGES } from '../../data/backgrounds';
 import { SKILLS, ATTRIBUTES, groupSkillsByCategory } from '../../data/skills';
 import {
@@ -22,6 +23,10 @@ import {
 } from '../../logic/backgroundDistribution';
 
 export default function UnifiedDistributionModal({ pendingEntries, onConfirmAll, onClose }) {
+  useEffect(() => {
+    playModalOpen();
+  }, []);
+
   const [state, setState] = useState(() => createUnifiedDistributionState(pendingEntries));
 
   // União de todas as perícias válidas entre os pacotes pendentes —

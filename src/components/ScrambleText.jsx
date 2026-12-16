@@ -6,6 +6,7 @@
 // Uso: <ScrambleText text={aspecto.nome} />
 
 import { useEffect, useRef, useState } from 'react';
+import { playTick } from '../lib/soundEngine';
 
 const GLYPHS = '!<>-_/[]{}=+*^?#%&@01';
 const FRAMES = 4;
@@ -34,6 +35,7 @@ export default function ScrambleText({ text, className = '' }) {
     let frame = 0;
     const timer = setInterval(() => {
       frame += 1;
+      playTick(); // o próprio motor espaça os ticks (~60ms)
       if (frame >= FRAMES) {
         clearInterval(timer);
         setScrambled(null);
@@ -42,6 +44,7 @@ export default function ScrambleText({ text, className = '' }) {
       }
     }, FRAME_MS);
     setScrambled(scramble(text, 0));
+    playTick();
 
     return () => {
       clearInterval(timer);

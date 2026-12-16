@@ -2,7 +2,8 @@
 // UC-01: Distribuir Pontos de Antecedentes.
 // Skeleton funcional — estilização mínima, pronta para receber o design final.
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { playModalOpen } from '../../lib/soundEngine';
 import { BACKGROUND_PACKAGES } from '../../data/backgrounds';
 import { SKILLS, ATTRIBUTES, groupSkillsByCategory } from '../../data/skills';
 import {
@@ -18,6 +19,10 @@ import {
 } from '../../logic/backgroundDistribution';
 
 export default function BackgroundModal({ packageId, purchaseNumber = 1, initialAllocations, initialAttributeId, initialChosenSkills, onConfirm, onClose }) {
+  useEffect(() => {
+    playModalOpen();
+  }, []);
+
   const pkg = BACKGROUND_PACKAGES[packageId];
   const [state, setState] = useState(() =>
     createDistributionState(
