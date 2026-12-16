@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import BureaucraticLoader from '../components/BureaucraticLoader';
+import { playError } from '../lib/soundEngine';
 
 export default function Register() {
   const [name, setName] = useState('');
@@ -20,6 +21,7 @@ export default function Register() {
     e.preventDefault();
     if (name.trim() === '') {
       setError('Identificação do Agente é obrigatória.');
+      playError();
       return;
     }
     setError(null);
@@ -35,6 +37,7 @@ export default function Register() {
 
     if (authError) {
       setError(authError.message);
+      playError();
       return;
     }
 

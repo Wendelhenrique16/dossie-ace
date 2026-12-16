@@ -2,7 +2,8 @@
 // UC-01: Distribuir Pontos de Antecedentes.
 // Skeleton funcional — estilização mínima, pronta para receber o design final.
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { playModalOpen } from '../../lib/soundEngine';
 import { BACKGROUND_PACKAGES } from '../../data/backgrounds';
 import { SKILLS, ATTRIBUTES, groupSkillsByCategory } from '../../data/skills';
 import {
@@ -18,6 +19,10 @@ import {
 } from '../../logic/backgroundDistribution';
 
 export default function BackgroundModal({ packageId, purchaseNumber = 1, initialAllocations, initialAttributeId, initialChosenSkills, onConfirm, onClose }) {
+  useEffect(() => {
+    playModalOpen();
+  }, []);
+
   const pkg = BACKGROUND_PACKAGES[packageId];
   const [state, setState] = useState(() =>
     createDistributionState(
@@ -49,8 +54,8 @@ export default function BackgroundModal({ packageId, purchaseNumber = 1, initial
   };
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-2 sm:p-4">
-      <div className="bg-white rounded-lg shadow-xl w-full max-w-lg max-h-[92vh] sm:max-h-[85vh] flex flex-col overflow-hidden">       {/* Cabeçalho */}
+    <div className="modal-overlay fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-2 sm:p-4">
+      <div className="modal-window bg-white rounded-lg shadow-xl w-full max-w-lg max-h-[92vh] sm:max-h-[85vh] flex flex-col overflow-hidden">       {/* Cabeçalho */}
         <div className="p-3 sm:p-4 border-b bg-white flex items-center justify-between shrink-0">
           <div>
             <h2 className="text-lg font-semibold">{pkg.label}</h2>

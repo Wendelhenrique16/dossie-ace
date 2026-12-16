@@ -1,5 +1,7 @@
 // src/components/character/AspectsStep.jsx
 import { useState } from 'react';
+import FlashValue from '../FlashValue';
+import ScrambleText from '../ScrambleText';
 import { POSITIVE_ASPECTS, NEGATIVE_ASPECTS, MANDATORY_AGE_ASPECTS_COUNT } from '../../data/aspects';
 import { rollMandatoryAgeAspects, getManualAgeAspectPool } from '../../logic/aspectsSelection';
 
@@ -44,7 +46,9 @@ export default function AspectsStep({ character, setCharacter, lifeStageId, rema
 
       <div className="mb-4 text-sm bg-gray-100 p-3 rounded">
         Saldo de Sorte Atual:{' '}
-        <strong className={remainingLuck < 0 ? 'text-red-600' : 'text-green-600'}>{remainingLuck}</strong>
+        <strong className={remainingLuck < 0 ? 'text-red-600' : 'text-green-600'}>
+          <FlashValue value={remainingLuck} />
+        </strong>
       </div>
 
       {/* Obrigatórios por idade */}
@@ -85,7 +89,9 @@ export default function AspectsStep({ character, setCharacter, lifeStageId, rema
                     ) : (
                       <div className="flex items-start justify-between gap-2">
                         <div>
-                          <div className="font-medium text-sm">{aspect.label}</div>
+                          <div className="font-medium text-sm">
+                            <ScrambleText text={aspect.label} />
+                          </div>
                           <div className="text-xs text-gray-500">{aspect.effect}</div>
                         </div>
                         <button

@@ -58,6 +58,10 @@ import {
 } from '../logic/characterCalculations';
 import UnifiedDistributionModal from '../components/modals/UnifiedDistributionModal';
 import PhysicalParametersModal from '../components/modals/PhysicalParametersModal';
+import FlashValue from '../components/FlashValue';
+import ScrambleText from '../components/ScrambleText';
+import StepLoadLine from '../components/StepLoadLine';
+import { formatPhysicalDefense, DEFENSE_SKILLS } from '../logic/characterCalculations';
 
 
 export default function CharacterCreate({ userId }) {
@@ -313,7 +317,10 @@ export default function CharacterCreate({ userId }) {
       { id: 'inventory', label: 'Inventário' },
     );
     if (masterEnabled) steps.push({ id: 'masterGrants', label: 'Concessões do Mestre' });
-    steps.push({ id: 'review', label: 'Validar & Exportar' });
+    steps.push(
+      { id: 'review', label: 'Validar' },
+      { id: 'export', label: 'Salvar & Exportar' },
+    );
     return steps.map((s, i) => ({ ...s, label: `${i + 1}. ${s.label}` }));
   }
   function handleSwapGraveAspect(index, newId) {
@@ -853,7 +860,7 @@ export default function CharacterCreate({ userId }) {
             <button
               key={step.id}
               onClick={() => setCurrentStep(step.id)}
-              className={`whitespace-nowrap md:whitespace-normal text-left px-3 py-1.5 md:py-2 rounded text-xs md:text-sm shrink-0 md:w-full ${step.id === currentStep
+              className={`step-nav-item ${step.id === currentStep ? 'is-active' : ''} whitespace-nowrap md:whitespace-normal text-left px-3 py-1.5 md:py-2 rounded text-xs md:text-sm shrink-0 md:w-full ${step.id === currentStep
                 ? 'bg-gray-900 text-white'
                 : i < stepIndex
                   ? 'text-gray-700 hover:bg-gray-100'
@@ -861,19 +868,21 @@ export default function CharacterCreate({ userId }) {
                 }`}
             >
               {step.label}
+              {step.id === currentStep && <span className="block-cursor" aria-hidden="true" />}
             </button>
           ))}
         </div>
       </aside>
 
       {/* Conteúdo principal com scroll independente e padding reduzido no mobile */}
-      <main className="flex-1 p-4 md:p-6 max-w-2xl overflow-y-auto">
+      <main className="step-main flex-1 p-4 md:p-6 max-w-2xl overflow-y-auto">
         {draftNotice && (
           <div className="mb-4 text-xs px-3 py-2 rounded bg-amber-50 text-amber-700 border border-amber-200">
             {draftNotice}
           </div>
         )}
-                <StepHelp key={currentStep} stepId={currentStep} />
+                <StepLoadLine stepKey={currentStep} label={(STEPS[stepIndex]?.label ?? '').replace(/^\d+\.\s*/, '')} />
+        <StepHelp key={currentStep} stepId={currentStep} />
         {/* Step 1: Detalhes */}
         {currentStep === 'identity' && (
           <section>
@@ -1007,7 +1016,7 @@ export default function CharacterCreate({ userId }) {
                 <div className="space-y-1">
                   {character.agingPenalty.halvedAttributeIds.map((attrId, i) => (
                     <div key={i} className="flex items-center justify-between text-xs">
-                      <span>{ATTRIBUTES[attrId]?.label ?? attrId}</span>
+                      <span><ScrambleText text={ATTRIBUTES[attrId]?.label ?? attrId} /></span>
                       <select
                         className="border rounded px-2 py-1"
                         value={attrId}
@@ -1123,7 +1132,7 @@ export default function CharacterCreate({ userId }) {
                 )}
 
                 <div className="text-sm border-t pt-3">
-                  Sanidade Máxima Atual: <strong>{maxSanity}</strong>
+                  Sanidade Máxima Atual: <strong><FlashValue value={maxSanity} /></strong>
                   {isBroken && (
                     <div className="text-red-600 mt-1 font-medium">
                       A Beira da Loucura — Sanidade travada em 1 permanente.
@@ -1180,7 +1189,7 @@ export default function CharacterCreate({ userId }) {
                                     </select>
                                   ) : (
                                     <>
-                                      <span>{aspect?.label ?? id}</span>
+                                      <span><ScrambleText text={aspect?.label ?? id} /></span>
                                       <button
                                         onClick={() => setSwappingGraveIndex(i)}
                                         className="text-gray-500 underline"
@@ -1238,7 +1247,7 @@ export default function CharacterCreate({ userId }) {
                                   ) : (
                                     <>
                                       <span>
-                                        {trauma?.label ?? id}
+                                        <ScrambleText text={trauma?.label ?? id} />
                                         {trauma?.description ? ` — ${trauma.description}` : ''}
                                       </span>
                                       <button
@@ -1349,7 +1358,7 @@ export default function CharacterCreate({ userId }) {
             </p>
             <p className="text-xs text-gray-500 mb-4">
               Cada Habilidade comprada custa d6+6 de Sanidade Máxima (mesmo desgaste de um pacote extra).
-              Sanidade Máxima atual: <strong>{maxSanity}</strong>
+              Sanidade Máxima atual: <strong><FlashValue value={maxSanity} /></strong>
             </p>
 
             <div className="mb-6">
@@ -2049,216 +2058,306 @@ export default function CharacterCreate({ userId }) {
                 {currentStep === 'masterGrants' && (
           <MasterGrantsStep character={character} setCharacter={setCharacter} physicalDamage={physicalDamage} />
         )}
-        {/* Step Final: Validar */}
-        {currentStep === 'review' && (
-          <section>
-            <h2 className="text-xl font-semibold mb-4">Validar e Exportar Ficha</h2>
-            <div className="space-y-4 text-sm">
-              <div>
-                <strong>{character.name || '(sem nome)'}</strong>{' '}
-                <span className="text-gray-400 capitalize">({character.role})</span>
-                <p className="text-gray-500">{character.concept}</p>
-              </div>
-              <div>
-                Fase da Vida: <strong>{lifeStage?.label ?? '—'}</strong> · Sanidade Máxima: <strong>{maxSanity}</strong> · Vigor: <strong>{massAdjustedVigor.value}</strong>
-                {massAdjustedVigor.note && <span className="text-amber-600 text-xs"> ({massAdjustedVigor.note})</span>}
-                {' · '}Dano Físico: <strong>{formatPhysicalDamage(physicalDamage)}</strong>
-                {physicalDamage?.note && <span className="text-amber-600 text-xs"> ({physicalDamage.note})</span>}
-                {' · '}Sorte Restante: <strong>{remainingLuck}</strong>
-              </div>
+        {/* Step: Validar (somente leitura) */}
+        {currentStep === 'review' && (() => {
+          const activeStyle = character.fightingStyles.find((s) => s.id === character.activeFightingStyleId);
+          const skillDice = (level) => (level > 0 ? SKILL_LEVEL_TO_DICE[Math.min(level, 9)] : 'd00');
+          const armorItems = (character.inventory ?? []).filter((i) => i.armor);
+          const identityRows = [
+            ['Nome', character.name || '(sem nome)'],
+            ['Papel', character.role],
+            ['Conceito', character.concept],
+            ['Fase da Vida', lifeStage?.label],
+            ['Gênero', character.gender],
+            ['Sexualidade', character.sexuality],
+            ['Religião', character.religion],
+            ['Estado Civil', character.maritalStatus],
+            ['Altura', character.height],
+            ['Peso', character.weightKg ? `${character.weightKg} kg` : ''],
+            ['Aparência', character.appearance],
+            ['Curiosidades', character.curiosities],
+          ];
+          const allAspects = [
+            ...character.aspects.mandatoryIds.map((id) => ({ id, list: NEGATIVE_ASPECTS, tag: 'obrigatório' })),
+            ...character.aspects.chosenPositiveIds.map((id) => ({ id, list: POSITIVE_ASPECTS, tag: 'positivo' })),
+            ...character.aspects.chosenNegativeIds.map((id) => ({ id, list: NEGATIVE_ASPECTS, tag: 'negativo' })),
+            ...character.aspects.excessNegativeIds.map((id) => ({ id, list: NEGATIVE_ASPECTS, tag: 'grave' })),
+          ];
+          return (
+            <section>
+              <h2 className="text-xl font-semibold mb-1">Validar Ficha</h2>
+              <p className="text-xs text-gray-500 mb-4">
+                Visão geral somente leitura. Para salvar ou exportar, use o passo seguinte (Salvar & Exportar).
+              </p>
 
-              <div>
-                <div className="font-medium mb-1">Atributos</div>
-                {Object.entries(finalAttributeTotals).map(([id, value]) => (
-                  <div key={id}>
-                    {ATTRIBUTES[id].label}: {value}
+              <div className="space-y-5 text-sm">
+                {/* Identidade / Corpo */}
+                <div>
+                  <div className="font-medium mb-1">Identidade e Corpo</div>
+                  <div className="space-y-0.5">
+                    {identityRows.map(([label, value]) => (
+                      <div key={label}>
+                        <span className="text-gray-500">{label}:</span>{' '}
+                        <span className={label === 'Papel' ? 'capitalize' : ''}>{value || '—'}</span>
+                      </div>
+                    ))}
                   </div>
-                ))}
-              </div>
-              <div>
-                <div className="font-medium mb-1">Perícias</div>
-                {Object.keys(finalSkillTotals).length === 0 ? (
-                  <p className="text-gray-400">Nenhuma perícia distribuída ainda.</p>
-                ) : (
-                  groupSkillsByCategory(Object.keys(finalSkillTotals)).map((group) => (
+                </div>
+
+                {/* Atributos */}
+                <div>
+                  <div className="font-medium mb-1">Atributos</div>
+                  <div className="grid grid-cols-2 gap-x-4">
+                    {Object.keys(ATTRIBUTES).map((id) => (
+                      <div key={id} className="flex justify-between">
+                        <span>{ATTRIBUTES[id].label}</span>
+                        <strong>{finalAttributeTotals[id] ?? 0}</strong>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Perícias */}
+                <div>
+                  <div className="font-medium mb-1">Perícias</div>
+                  {groupSkillsByCategory(Object.keys(SKILLS)).map((group) => (
                     <div key={group.categoryId} className="mb-2">
                       <div className="text-xs font-semibold text-gray-400 uppercase">{group.label}</div>
                       {group.skills.map((skillId) => {
                         const level = finalSkillTotals[skillId] || 0;
-                        const dice = level > 0 ? SKILL_LEVEL_TO_DICE[Math.min(level, 9)] : 'd00';
                         const bonus = skillResultBonuses[skillId];
                         const tier = getSkillTier(getSkillDieMaxValue(level));
                         return (
-                          <div key={skillId}>
-                            {SKILLS[skillId]?.label ?? skillId}: {dice}
+                          <div key={skillId} className={level === 0 && !bonus ? 'text-gray-400' : ''}>
+                            {SKILLS[skillId]?.label ?? skillId}: {skillDice(level)}
                             {bonus ? ` (+${bonus})` : ''}
                             <span className="text-xs text-gray-400"> · {tier.label}</span>
                           </div>
                         );
                       })}
                     </div>
-                  ))
-                )}
-              </div>
-              <div>
-                <div className="font-medium mb-1">Aspectos</div>
-                {[
-                  ...character.aspects.mandatoryIds,
-                  ...character.aspects.chosenPositiveIds,
-                  ...character.aspects.chosenNegativeIds,
-                  ...character.aspects.excessNegativeIds,
-                ].length === 0 ? (
-                  <p className="text-gray-400">Nenhum aspecto selecionado ainda.</p>
-                ) : (
-                  <>
-                    {character.aspects.mandatoryIds.map((id) => {
-                      const a = NEGATIVE_ASPECTS.find((x) => x.id === id);
-                      return <div key={id}>{a?.label ?? id} (obrigatório)</div>;
-                    })}
-                    {character.aspects.chosenPositiveIds.map((id) => {
-                      const a = POSITIVE_ASPECTS.find((x) => x.id === id);
-                      return <div key={id}>{a?.label ?? id} (positivo)</div>;
-                    })}
-                    {character.aspects.chosenNegativeIds.map((id) => {
-                      const a = NEGATIVE_ASPECTS.find((x) => x.id === id);
-                      return <div key={id}>{a?.label ?? id} (negativo)</div>;
-                    })}
-                    {character.aspects.excessNegativeIds.map((id) => {
-                      const a = NEGATIVE_ASPECTS.find((x) => x.id === id);
-                      return <div key={id}>{a?.label ?? id} (grave)</div>;
-                    })}
-                  </>
-                )}
-              </div>
-              <div>
-                <div className="font-medium mb-1">Traumas (Fobia/Mania)</div>
-                {character.traumaIds.length === 0 ? (
-                  <p className="text-gray-400">Nenhum trauma selecionado ainda.</p>
-                ) : (
-                  character.traumaIds.map((id) => {
-                    const t = TRAUMAS.find((x) => x.id === id);
-                    return <div key={id}>{t?.label ?? id}</div>;
-                  })
-                )}
-              </div>
-              <div>
-                {massInfo && (
-                  <div>
-                    <div className="font-medium mb-1">Categoria de Massa</div>
-                    <div>Peso real: <strong>{massInfo.real.label}</strong></div>
-                    <div className="text-xs text-gray-500 mt-1">
-                      <strong>Dano:</strong> {massInfo.damage.category.damageEffect}
-                      {massInfo.damage.wasDegraded && <span className="text-amber-600"> (rebaixado por Força baixa)</span>}
-                      {massInfo.damage.wasBoostedByArchetype && <span className="text-green-600"> (elevado por bônus de Arquétipo)</span>}
-                    </div>
-                    <div className="text-xs text-gray-500">
-                      <strong>Vigor:</strong> {massInfo.vigor.category.vigorEffect}
-                      {massInfo.vigor.wasDegraded && <span className="text-amber-600"> (rebaixado por Constituição baixa)</span>}
-                      {massInfo.vigor.wasBoostedByArchetype && <span className="text-green-600"> (elevado por bônus de Arquétipo)</span>}
-                    </div>
-                    <div className="text-xs text-gray-500">
-                      <strong>Stamina:</strong> {massInfo.stamina.category.staminaEffect}
-                      {massInfo.stamina.wasElevatedByWeakness && <span className="text-amber-600"> (elevado por Resistência baixa)</span>}
-                      {massInfo.stamina.wasReducedByArchetype && <span className="text-green-600"> (reduzido por bônus de Arquétipo)</span>}
-                    </div>
-                    <div className="text-xs text-gray-500 mt-1"><strong>Vantagem:</strong> {massInfo.real.advantage}</div>
-                    <div className="text-xs text-gray-500"><strong>Desvantagem:</strong> {massInfo.real.disadvantage}</div>
-                  </div>
-                )}
-                {cargaInfo && (
-                  <div className="mt-2">
-                    <div className="font-medium mb-1">Carga (Força)</div>
-                    <div className="text-xs text-gray-500">
-                      Confortável: até {cargaInfo.comfortable.maxKg}kg (Carga {cargaInfo.comfortable.cargaLevel}) ·{' '}
-                      Pesada: até {cargaInfo.heavy.maxKg}kg (Carga {cargaInfo.heavy.cargaLevel}) ·{' '}
-                      Extrema: até {cargaInfo.extreme.maxKg}kg (Carga {cargaInfo.extreme.cargaLevel})
-                      {cargaInfo.wasShifted && (
-                        <span className="text-green-600">
-                          {' '}(deslocado {cargaInfo.shiftDirection === 'up' ? 'pra cima' : 'pra baixo'} pela Força — lê como {cargaInfo.effectiveCategory.label})
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                )}
+                  ))}
+                </div>
 
-                {movementInfo && (
-                  <div className="mt-2">
-                    <div className="font-medium mb-1">Movimento</div>
-                    <div className="text-xs text-gray-500">
-                      {movementInfo.value} pontos
-                      {movementInfo.massCategoryLabel && ` (Atletismo + Mod. de Massa: ${movementInfo.massCategoryLabel})`}
-                      {movementInfo.andar && (
-                        <>
-                          {' '}· Andar: {movementInfo.andar.points} pts ({movementInfo.andar.metersPerTurn}m/turno, {movementInfo.andar.kmh} km/h)
-                          {' '}· Correr: {movementInfo.correr.points} pts ({movementInfo.correr.metersPerTurn}m/turno, {movementInfo.correr.kmh} km/h)
-                          {' '}· Sprint: {movementInfo.sprint.points} pts ({movementInfo.sprint.metersPerTurn}m/turno, {movementInfo.sprint.kmh} km/h)
-                        </>
-                      )}
-                      {movementInfo.note && <span className="text-amber-600"> — {movementInfo.note}</span>}
-                    </div>
-                  </div>
-                )}
-
-                {character.fightingStyles.length > 0 && (
-                  <div className="mt-2">
-                    <div className="font-medium mb-1">Estilo de Luta</div>
-                    <div className="text-xs text-gray-400 mb-2">
-                      Ativo: <strong>{character.fightingStyles.find((s) => s.id === character.activeFightingStyleId)?.name || 'Nenhum'}</strong>
-                    </div>
-                    {character.fightingStyles.map((style) => {
-                      const effects = calculateStyleEffects(style, {
-                        physicalDamage,
-                        constituicaoLevel: finalSkillTotals.constituicao || 0,
-                        prontidaoLevel: finalSkillTotals.prontidao || 0,
-                      });
-                      return (
-                        <div key={style.id} className="text-xs border-b py-2">
-                          <strong>{style.name || '(sem nome)'}</strong> — {calculateStyleInvestedPoints(style)} pontos investidos
-                          <div className="text-gray-500 mt-1">
-                            Potência: {effects.potencia.baseDamage}{effects.potencia.bonusDie ? ` ${effects.potencia.bonusDie}` : ''} ·{' '}
-                            Robustez: {effects.robustez.testeReativo} ·{' '}
-                            Agilidade: {effects.agilidade.freeReactionsPerTurn} Reação(ões) grátis/turno ·{' '}
-                            Distância: {effects.distancia.usosPerScene} uso(s)/cena ·{' '}
-                            Controle: {effects.controle.bonusDie ?? 'sem bônus'}
-                          </div>
-                          {effects.postura.ofensiva.level > 0 && (
-                            <div className="text-gray-500">Postura Ofensiva Nível {effects.postura.ofensiva.level}: {effects.postura.ofensiva.description}</div>
-                          )}
-                          {effects.postura.defensiva.level > 0 && (
-                            <div className="text-gray-500">Postura Defensiva Nível {effects.postura.defensiva.level}: {effects.postura.defensiva.description} (dado atual: {effects.postura.defensiva.prontidaoDie})</div>
-                          )}
-
-                          {style.passives.map((p) => (
-                            <div key={p.instanceId} className="text-gray-500">
-                              Passiva ({p.names.join(' + ')}, {p.category ?? '(sem categoria)'}{p.conditional ? ` — ${p.conditional.description}` : ''}): {p.description || '(sem descrição)'}
-                            </div>
-                          ))}
-                          {(style.signatureMoves ?? []).map((m) => (
-                            <div key={m.instanceId} className="text-gray-500">
-                              Golpe de Assinatura ({m.name || 'sem nome'}): {m.trigger.type}{m.trigger.detail ? ` (${m.trigger.detail})` : ''} · {m.cost.form} → {m.effect.names.join(' + ')}: {m.effect.description || '(sem descrição)'}
-                              {m.conditional && ` (Condicional: ${m.conditional.description})`}
-                            </div>
-                          ))}
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-
-
+                {/* Defesas */}
                 <div>
-                  <div className="font-medium mb-1">Habilidades</div>
-                  {character.selectedAbilities.length === 0 ? (
-                    <p className="text-gray-400">Nenhuma habilidade adicionada.</p>
-                  ) : (
-                    character.selectedAbilities.map((a) => (
-                      <div key={a.instanceId} className="text-xs border-b py-1">
-                        <strong>{a.name}{a.contextText ? ` [${a.contextText}]` : ''}</strong> — {a.trigger.type}{a.trigger.detail ? ` (${a.trigger.detail})` : ''} · {a.cost.form} → {a.effect.description}        {a.conditional && ` (Condicional: ${a.conditional.description})`}
+                  <div className="font-medium mb-1">Defesas</div>
+                  <div>
+                    Física (Teste Reativo de Constituição):{' '}
+                    {formatPhysicalDefense(finalSkillTotals.constituicao || 0, activeStyle)}
+                    {skillResultBonuses.constituicao ? ` (+${skillResultBonuses.constituicao})` : ''}
+                  </div>
+                  {[['Mental', DEFENSE_SKILLS.mental], ['Social', DEFENSE_SKILLS.social]].map(([label, skillIds]) => (
+                    <div key={label}>
+                      {label}:{' '}
+                      {skillIds
+                        .map((skillId) => {
+                          const bonus = skillResultBonuses[skillId];
+                          return `${SKILLS[skillId]?.label ?? skillId} ${skillDice(finalSkillTotals[skillId] || 0)}${bonus ? ` (+${bonus})` : ''}`;
+                        })
+                        .join(' · ')}
+                    </div>
+                  ))}
+                  <div>
+                    Armaduras:{' '}
+                    {armorItems.length === 0
+                      ? '—'
+                      : armorItems
+                        .map((i) => `${i.name || 'Armadura'} — Vigor ${i.armor.vigorCurrent}/${i.armor.vigorMax} (Limiar ${Math.ceil(i.armor.vigorMax / 2)})`)
+                        .join('; ')}
+                  </div>
+                </div>
+
+                {/* Status */}
+                <div>
+                  <div className="font-medium mb-1">Status</div>
+                  <div>
+                    Vigor Máx: <strong>{massAdjustedVigor.value}</strong>
+                    {massAdjustedVigor.note && <span className="text-amber-600 text-xs"> ({massAdjustedVigor.note})</span>}
+                  </div>
+                  <div>
+                    Dano Físico: <strong>{formatPhysicalDamage(physicalDamage)}</strong>
+                    {physicalDamage?.note && <span className="text-amber-600 text-xs"> ({physicalDamage.note})</span>}
+                  </div>
+                  <div>
+                    Sanidade Máx: <strong>{maxSanity}</strong>
+                    {isBroken && <span className="text-red-600 text-xs"> — À Beira da Loucura (Sanidade travada em 1)</span>}
+                  </div>
+                  <div>Sorte Restante: <strong>{remainingLuck}</strong></div>
+                </div>
+
+                {/* Massa / Carga / Movimento */}
+                {(massInfo || cargaInfo || movementInfo) && (
+                  <div>
+                    <div className="font-medium mb-1">Massa, Carga e Movimento</div>
+                    {massInfo && (
+                      <div className="mb-2">
+                        <div>Categoria de Massa: <strong>{massInfo.real.label}</strong></div>
+                        <div className="text-xs text-gray-500 mt-1">
+                          <strong>Dano:</strong> {massInfo.damage.category.damageEffect}
+                          {massInfo.damage.wasDegraded && <span className="text-amber-600"> (rebaixado por Força baixa)</span>}
+                          {massInfo.damage.wasBoostedByArchetype && <span className="text-green-600"> (elevado por bônus de Arquétipo)</span>}
+                        </div>
+                        <div className="text-xs text-gray-500">
+                          <strong>Vigor:</strong> {massInfo.vigor.category.vigorEffect}
+                          {massInfo.vigor.wasDegraded && <span className="text-amber-600"> (rebaixado por Constituição baixa)</span>}
+                          {massInfo.vigor.wasBoostedByArchetype && <span className="text-green-600"> (elevado por bônus de Arquétipo)</span>}
+                        </div>
+                        <div className="text-xs text-gray-500">
+                          <strong>Stamina:</strong> {massInfo.stamina.category.staminaEffect}
+                          {massInfo.stamina.wasElevatedByWeakness && <span className="text-amber-600"> (elevado por Resistência baixa)</span>}
+                          {massInfo.stamina.wasReducedByArchetype && <span className="text-green-600"> (reduzido por bônus de Arquétipo)</span>}
+                        </div>
+                        <div className="text-xs text-gray-500 mt-1"><strong>Vantagem:</strong> {massInfo.real.advantage}</div>
+                        <div className="text-xs text-gray-500"><strong>Desvantagem:</strong> {massInfo.real.disadvantage}</div>
                       </div>
+                    )}
+                    {cargaInfo && (
+                      <div className="mb-2 text-xs text-gray-500">
+                        <strong>Carga (Força):</strong> Confortável: até {cargaInfo.comfortable.maxKg}kg (Carga {cargaInfo.comfortable.cargaLevel}) ·{' '}
+                        Pesada: até {cargaInfo.heavy.maxKg}kg (Carga {cargaInfo.heavy.cargaLevel}) ·{' '}
+                        Extrema: até {cargaInfo.extreme.maxKg}kg (Carga {cargaInfo.extreme.cargaLevel})
+                        {cargaInfo.wasShifted && (
+                          <span className="text-green-600">
+                            {' '}(deslocado {cargaInfo.shiftDirection === 'up' ? 'pra cima' : 'pra baixo'} pela Força — lê como {cargaInfo.effectiveCategory.label})
+                          </span>
+                        )}
+                      </div>
+                    )}
+                    {movementInfo && (
+                      <div className="text-xs text-gray-500">
+                        <strong>Movimento:</strong> {movementInfo.value} pontos
+                        {movementInfo.massCategoryLabel && ` (Atletismo + Mod. de Massa: ${movementInfo.massCategoryLabel})`}
+                        {movementInfo.andar && (
+                          <>
+                            {' '}· Andar: {movementInfo.andar.points} pts ({movementInfo.andar.metersPerTurn}m/turno, {movementInfo.andar.kmh} km/h)
+                            {' '}· Correr: {movementInfo.correr.points} pts ({movementInfo.correr.metersPerTurn}m/turno, {movementInfo.correr.kmh} km/h)
+                            {' '}· Sprint: {movementInfo.sprint.points} pts ({movementInfo.sprint.metersPerTurn}m/turno, {movementInfo.sprint.kmh} km/h)
+                          </>
+                        )}
+                        {movementInfo.note && <span className="text-amber-600"> — {movementInfo.note}</span>}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* Aspectos */}
+                <div>
+                  <div className="font-medium mb-1">Aspectos</div>
+                  {allAspects.length === 0 ? (
+                    <p className="text-gray-400">Nenhum aspecto selecionado ainda.</p>
+                  ) : (
+                    allAspects.map(({ id, list, tag }) => (
+                      <div key={`${tag}-${id}`}>{list.find((x) => x.id === id)?.label ?? id} ({tag})</div>
                     ))
                   )}
                 </div>
-                <div className="mt-2">
+
+                {/* Traumas */}
+                <div>
+                  <div className="font-medium mb-1">Traumas (Fobia/Mania)</div>
+                  {character.traumaIds.length === 0 ? (
+                    <p className="text-gray-400">Nenhum trauma selecionado ainda.</p>
+                  ) : (
+                    character.traumaIds.map((id) => <div key={id}>{TRAUMAS.find((x) => x.id === id)?.label ?? id}</div>)
+                  )}
+                </div>
+
+                {/* Classe & Caminho */}
+                {isAgent && (
+                  <div>
+                    <div className="font-medium mb-1">Classe & Caminho</div>
+                    <div>
+                      Classe: {CLASSES[character.classPath.classId]?.label ?? '—'}
+                      {character.classPath.classId &&
+                        CLASSES[character.classPath.classId].classBonus.skillChoice && (
+                          <> ({SKILLS[character.classPath.weaponChoiceSkillId]?.label ?? 'perícia não escolhida'})</>
+                        )}
+                    </div>
+                    <div>
+                      Arquétipo:{' '}
+                      {getArchetypesForClass(character.classPath.classId).find((a) => a.id === character.classPath.archetypeId)?.label ?? '—'}
+                    </div>
+                    <div>Caminho: {CAMINHOS[character.classPath.caminhoId]?.label ?? '—'}</div>
+                    {classBonuses.notes.map((note, i) => (
+                      <div key={i} className="text-xs text-gray-500 mt-1">{note}</div>
+                    ))}
+                    {character.classPath.archetypeId && ARCHETYPE_BONUSES[character.classPath.archetypeId] && (
+                      <div className="text-xs text-gray-500 mt-1">
+                        <strong>Bônus do Arquétipo ({ARCHETYPE_BONUSES[character.classPath.archetypeId].name}):</strong>{' '}
+                        {ARCHETYPE_BONUSES[character.classPath.archetypeId].description}
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {/* Estilo de Luta ativo */}
+                <div>
+                  <div className="font-medium mb-1">Estilo de Luta ativo</div>
+                  {!activeStyle ? (
+                    <p className="text-gray-400">Nenhum Estilo de Luta ativo.</p>
+                  ) : (() => {
+                    const effects = calculateStyleEffects(activeStyle, {
+                      physicalDamage,
+                      constituicaoLevel: finalSkillTotals.constituicao || 0,
+                      prontidaoLevel: finalSkillTotals.prontidao || 0,
+                    });
+                    return (
+                      <div className="text-xs">
+                        <strong>{activeStyle.name || '(sem nome)'}</strong> — {calculateStyleInvestedPoints(activeStyle)} pontos investidos
+                        <div className="text-gray-500 mt-1">
+                          Potência: {effects.potencia.baseDamage}{effects.potencia.bonusDie ? ` ${effects.potencia.bonusDie}` : ''} ·{' '}
+                          Robustez: {effects.robustez.testeReativo} ·{' '}
+                          Agilidade: {effects.agilidade.freeReactionsPerTurn} Reação(ões) grátis/turno ·{' '}
+                          Distância: {effects.distancia.usosPerScene} uso(s)/cena ·{' '}
+                          Controle: {effects.controle.bonusDie ?? 'sem bônus'}
+                        </div>
+                        {effects.postura.ofensiva.level > 0 && (
+                          <div className="text-gray-500">Postura Ofensiva Nível {effects.postura.ofensiva.level}: {effects.postura.ofensiva.description}</div>
+                        )}
+                        {effects.postura.defensiva.level > 0 && (
+                          <div className="text-gray-500">Postura Defensiva Nível {effects.postura.defensiva.level}: {effects.postura.defensiva.description} (dado atual: {effects.postura.defensiva.prontidaoDie})</div>
+                        )}
+                        {activeStyle.passives.map((p) => (
+                          <div key={p.instanceId} className="text-gray-500">
+                            Passiva ({p.names.join(' + ')}, {p.category ?? '(sem categoria)'}{p.conditional ? ` — ${p.conditional.description}` : ''}): {p.description || '(sem descrição)'}
+                          </div>
+                        ))}
+                        {(activeStyle.signatureMoves ?? []).map((m) => (
+                          <div key={m.instanceId} className="text-gray-500">
+                            Golpe de Assinatura ({m.name || 'sem nome'}): {m.trigger.type}{m.trigger.detail ? ` (${m.trigger.detail})` : ''} · {m.cost.form} → {m.effect.names.join(' + ')}: {m.effect.description || '(sem descrição)'}
+                            {m.conditional && ` (Condicional: ${m.conditional.description})`}
+                          </div>
+                        ))}
+                      </div>
+                    );
+                  })()}
+                </div>
+
+                {/* Habilidades */}
+                <div>
+                  <div className="font-medium mb-1">Habilidades</div>
+                  {character.selectedAbilities.length === 0 && character.customSkills.length === 0 ? (
+                    <p className="text-gray-400">Nenhuma habilidade adicionada.</p>
+                  ) : (
+                    <>
+                      {character.selectedAbilities.map((a) => (
+                        <div key={a.instanceId} className="text-xs border-b py-1">
+                          <strong>{a.name}{a.contextText ? ` [${a.contextText}]` : ''}</strong> — {a.trigger.type}{a.trigger.detail ? ` (${a.trigger.detail})` : ''} · {a.cost.form} → {a.effect.description}
+                          {a.conditional && ` (Condicional: ${a.conditional.description})`}
+                        </div>
+                      ))}
+                      {character.customSkills.map((sk, idx) => (
+                        <div key={idx} className="text-xs border-b py-1">
+                          <strong>{sk.name || 'Sem nome'}</strong> ({sk.skillId}) — Custo: {sk.cost} | Efeito: {sk.effectType}
+                        </div>
+                      ))}
+                    </>
+                  )}
+                </div>
+
+                {/* Inventário */}
+                <div>
                   <div className="font-medium mb-1">Inventário</div>
                   {(character.inventory ?? []).length === 0 ? (
                     <p className="text-gray-400">Nenhum item adicionado.</p>
@@ -2275,10 +2374,12 @@ export default function CharacterCreate({ userId }) {
                     })
                   )}
                 </div>
-                                {character.masterMode?.enabled && (() => {
+
+                {/* Concessões do Mestre */}
+                {character.masterMode?.enabled && (() => {
                   const b = getScaleBudget(character.masterMode);
                   return (
-                    <div className="mt-2">
+                    <div>
                       <div className="font-medium mb-1">Concessões do Mestre</div>
                       <div className="text-xs text-gray-500">
                         Escala Geral {b.general} · Modificadores {b.spent}/{b.total} ·{' '}
@@ -2290,81 +2391,71 @@ export default function CharacterCreate({ userId }) {
                     </div>
                   );
                 })()}
-                <div className="font-medium mb-1">Habilidades Customizadas</div>
-                {character.customSkills.length === 0 ? (
-                  <p className="text-gray-400">Nenhuma habilidade adicionada.</p>
-                ) : (
-                  character.customSkills.map((sk, idx) => (
-                    <div key={idx} className="text-xs border-b py-1">
-                      <strong>{sk.name || 'Sem nome'}</strong> ({sk.skillId}) — Custo: {sk.cost} | Efeito:{' '}
-                      {sk.effectType}
-                    </div>
-                  ))
-                )}
               </div>
-              {isAgent && (
-                <div>
-                  <div className="font-medium mb-1">Classe & Caminho</div>
-                  <div>
-                    Classe: {CLASSES[character.classPath.classId]?.label ?? '—'}
-                    {character.classPath.classId &&
-                      CLASSES[character.classPath.classId].classBonus.skillChoice && (
-                        <> ({SKILLS[character.classPath.weaponChoiceSkillId]?.label ?? 'perícia não escolhida'})</>
-                      )}
-                  </div>
-                  <div>
-                    Arquétipo:{' '}
-                    {getArchetypesForClass(character.classPath.classId).find(
-                      (a) => a.id === character.classPath.archetypeId
-                    )?.label ?? '—'}
-                  </div>
-                  <div>Caminho: {CAMINHOS[character.classPath.caminhoId]?.label ?? '—'}</div>
+            </section>
+          );
+        })()}
 
-                  {classBonuses.notes.map((note, i) => (
-                    <div key={i} className="text-xs text-gray-500 mt-1">
-                      {note}
-                    </div>
-                  ))}
-                  {character.classPath.archetypeId && ARCHETYPE_BONUSES[character.classPath.archetypeId] && (
-                    <div className="text-xs text-gray-500 mt-1">
-                      <strong>Bônus do Arquétipo ({ARCHETYPE_BONUSES[character.classPath.archetypeId].name}):</strong>{' '}
-                      {ARCHETYPE_BONUSES[character.classPath.archetypeId].description}
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-
-            <div className="flex flex-wrap gap-2 mt-6">
-              <button onClick={handleSaveCharacter} className="px-4 py-2 rounded bg-gray-900 text-white text-sm">
-                Salvar Ficha
-              </button>
-              <button onClick={handleDownloadTxt} className="px-4 py-2 rounded border text-sm">
-                Baixar Ficha (.txt)
-              </button>
-              <button onClick={handleExportPdf} className="px-4 py-2 rounded border text-sm">
-                Gerar PDF (Documento Confidencial)
-              </button>
-              <button onClick={() => setPhysicalParamsOpen(true)} className="px-4 py-2 rounded border text-sm">
-                Exportar Parâmetros Físicos
-              </button>
-            </div>
-            <div className="flex flex-wrap gap-2 mt-2">
-              <button onClick={handleCheckDb} className="px-3 py-1.5 rounded border text-xs">
-                Conferir no banco
-              </button>
-              <button onClick={handleReloadFromDb} className="px-3 py-1.5 rounded border text-xs">
-                Descartar rascunho deste aparelho e recarregar
-              </button>
-            </div>
-            {dbCheck && <p className="text-xs text-gray-600 mt-2">{dbCheck}</p>}
-            {saveError && <p className="text-xs text-red-500 mt-2">{saveError}</p>}
-            {saveSuccess && <p className="text-xs text-green-600 mt-2">Ficha salva com sucesso.</p>}
-
-            <p className="text-xs text-gray-400 mt-2">
-              Exportação real de PDF entra quando o layout da ficha estiver pronto — por enquanto, use
-              "Baixar Ficha (.txt)" pra ter um registro completo.
+        {/* Step Final: Salvar & Exportar */}
+        {currentStep === 'export' && (
+          <section>
+            <h2 className="text-xl font-semibold mb-1">Salvar & Exportar</h2>
+            <p className="text-xs text-gray-500 mb-4">
+              Grave a ficha no banco e gere os arquivos. Para conferir a ficha antes, volte ao passo Validar.
             </p>
+
+            <div className="space-y-6">
+              {/* Salvar */}
+              <div>
+                <div className="font-medium text-sm mb-2">Salvar no banco</div>
+                <p className={`text-xs mb-2 ${isDirty ? 'text-amber-600' : 'text-gray-500'}`}>
+                  {isDirty ? '● Há alterações que ainda não foram salvas.' : '✓ Nenhuma alteração pendente desde o último salvamento.'}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    onClick={handleSaveCharacter}
+                    disabled={pendingAction !== null}
+                    className="px-4 py-2 rounded bg-gray-900 text-white text-sm disabled:opacity-50"
+                  >
+                    Salvar Ficha
+                  </button>
+                  <button onClick={handleCheckDb} className="px-3 py-2 rounded border text-xs">
+                    Conferir no banco
+                  </button>
+                  <button onClick={handleReloadFromDb} className="px-3 py-2 rounded border text-xs">
+                    Descartar rascunho deste aparelho e recarregar
+                  </button>
+                </div>
+                {pendingAction === 'save' && <p className="text-xs text-gray-600 mt-2">Salvando...</p>}
+                {saveSuccess && <p className="text-xs text-green-600 mt-2">Ficha salva com sucesso.</p>}
+                {saveError && <p className="text-xs text-red-500 mt-2">{saveError}</p>}
+                {dbCheck && <p className="text-xs text-gray-600 mt-2">{dbCheck}</p>}
+              </div>
+
+              {/* Exportar */}
+              <div>
+                <div className="font-medium text-sm mb-2">Exportar</div>
+                <div className="flex flex-wrap gap-2">
+                  <button onClick={() => setPhysicalParamsOpen(true)} className="px-4 py-2 rounded border text-sm">
+                    Ver Parâmetros Físicos (Markdown)
+                  </button>
+                  <button
+                    onClick={handleDownloadTxt}
+                    disabled={pendingAction !== null}
+                    className="px-4 py-2 rounded border text-sm disabled:opacity-50"
+                  >
+                    Baixar Ficha (.txt)
+                  </button>
+                  <button
+                    onClick={handleExportPdf}
+                    disabled={pendingAction !== null}
+                    className="px-4 py-2 rounded border text-sm disabled:opacity-50"
+                  >
+                    Gerar PDF (.pdf)
+                  </button>
+                </div>
+              </div>
+            </div>
           </section>
         )}
 

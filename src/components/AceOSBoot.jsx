@@ -1,9 +1,13 @@
 // src/components/AceOSBoot.jsx
-// Roda uma vez, ao montar o App: fase spinner (estilo boot genérico) ->
-// fase terminal (linhas com "(OK)") -> nome do sistema piscando -> some
-// sozinho, revelando o app por trás.
+// Roda uma vez por aba: fase spinner (estilo boot genérico) -> fase terminal
+// (linhas com "(OK)") -> nome do sistema piscando -> some sozinho, revelando
+// o app por trás.
+//
+// Pular: clique em qualquer lugar, Escape ou Space encerram o boot na hora.
+// Ao terminar (ou pular), grava `ace_boot_seen` no sessionStorage; no F5 da
+// mesma aba o boot não roda de novo.
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 
 const BOOT_LINES = [
   'Iniciando AceOS...',
@@ -12,15 +16,58 @@ const BOOT_LINES = [
   'Carregando protocolos de segurança...',
 ];
 
+const BOOT_SEEN_KEY = 'ace_boot_seen';
+
 const SPINNER_PHASE_MS = 1800;
 const LINE_INTERVAL_MS = 700;
 const OK_DELAY_MS = 350;
 const BLINK_PHASE_MS = 1400;
 
+function hasSeenBoot() {
+  try {
+    return sessionStorage.getItem(BOOT_SEEN_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function markBootSeen() {
+  try {
+    sessionStorage.setItem(BOOT_SEEN_KEY, '1');
+  } catch {
+    // sessionStorage indisponível (modo restrito): o boot só roda de novo no próximo F5.
+  }
+}
+
 export default function AceOSBoot({ onComplete }) {
-  const [phase, setPhase] = useState('spinner'); // spinner -> terminal -> blink -> done
+  const [alreadySeen] = useState(hasSeenBoot);
+  const [phase, setPhase] = useState(alreadySeen ? 'done' : 'spinner'); // spinner -> terminal -> blink -> done
   const [visibleLines, setVisibleLines] = useState(0);
   const [okLines, setOkLines] = useState(0);
+
+  const finish = useCallback(() => {
+    markBootSeen();
+    setPhase('done');
+    onComplete?.();
+  }, [onComplete]);
+
+  // Boot já visto nesta aba: avisa quem espera e não mostra nada.
+  useEffect(() => {
+    if (alreadySeen) onComplete?.();
+  }, [alreadySeen, onComplete]);
+
+  // Skip por teclado (Escape ou Space)
+  useEffect(() => {
+    if (phase === 'done') return;
+    function handleKeyDown(event) {
+      if (event.key === 'Escape' || event.code === 'Space' || event.key === ' ') {
+        event.preventDefault();
+        finish();
+      }
+    }
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [phase, finish]);
 
   // Fase 1: spinner
   useEffect(() => {
@@ -52,17 +99,14 @@ export default function AceOSBoot({ onComplete }) {
   // Fase 3: nome piscando, depois termina
   useEffect(() => {
     if (phase !== 'blink') return;
-    const t = setTimeout(() => {
-      setPhase('done');
-      onComplete?.();
-    }, BLINK_PHASE_MS);
+    const t = setTimeout(finish, BLINK_PHASE_MS);
     return () => clearTimeout(t);
-  }, [phase, onComplete]);
+  }, [phase, finish]);
 
   if (phase === 'done') return null;
 
   return (
-    <div className="ace-boot-overlay">
+    <div className="ace-boot-overlay" onClick={finish} role="presentation">
       {phase === 'spinner' && (
         <div className="ace-boot-spinner-phase">
           <div className="ace-boot-logo">⌬</div>
@@ -85,6 +129,8 @@ export default function AceOSBoot({ onComplete }) {
       )}
 
       {phase === 'blink' && <div className="ace-boot-blink-name">ACE-OS</div>}
+
+      <div className="ace-boot-skip-hint">[ESC ou clique para pular]</div>
     </div>
   );
 }

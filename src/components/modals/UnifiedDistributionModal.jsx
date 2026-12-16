@@ -5,7 +5,8 @@
 // terreno pra futura regra de "qual pacote libera qual atributo"), mas na
 // tela o jogador só vê o total — sem separação visual por pacote.
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import { playModalOpen } from '../../lib/soundEngine';
 import { BACKGROUND_PACKAGES } from '../../data/backgrounds';
 import { SKILLS, ATTRIBUTES, groupSkillsByCategory } from '../../data/skills';
 import {
@@ -22,6 +23,10 @@ import {
 } from '../../logic/backgroundDistribution';
 
 export default function UnifiedDistributionModal({ pendingEntries, onConfirmAll, onClose }) {
+  useEffect(() => {
+    playModalOpen();
+  }, []);
+
   const [state, setState] = useState(() => createUnifiedDistributionState(pendingEntries));
 
   // União de todas as perícias válidas entre os pacotes pendentes —
@@ -49,8 +54,8 @@ export default function UnifiedDistributionModal({ pendingEntries, onConfirmAll,
   }
 
   return (
-    <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-2 sm:p-4">
-      <div className="bg-white rounded-lg shadow-xl w-full max-w-lg max-h-[92vh] flex flex-col overflow-hidden">
+    <div className="modal-overlay fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-2 sm:p-4">
+      <div className="modal-window bg-white rounded-lg shadow-xl w-full max-w-lg max-h-[92vh] flex flex-col overflow-hidden">
         <div className="p-3 sm:p-4 border-b flex items-center justify-between shrink-0">
           <div>
             <h2 className="text-lg font-semibold">Distribuir Todos os Pacotes Pendentes</h2>

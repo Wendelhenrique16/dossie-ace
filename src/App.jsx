@@ -12,6 +12,8 @@ import Register from './pages/Register';
 import CharacterList from './pages/CharacterList';
 import CharacterCreate from './pages/CharacterCreate';
 import ThemeToggle from './components/ThemeToggle';
+import SoundToggle from './components/SoundToggle';
+import { installGlobalClickSounds } from './lib/soundEngine';
 import AppHeader from './components/AppHeader';
 import AceOSBoot from './components/AceOSBoot';
 
@@ -26,6 +28,9 @@ function App() {
   const [theme, setTheme] = useState('dark'); // 'dark' | 'light'
   const toggleTheme = () => setTheme((t) => (t === 'dark' ? 'light' : 'dark'));
   const isLoggedIn = !!session;
+
+  // Sons de clique em botões, selects, checkboxes e itens da sidebar (um listener só)
+  useEffect(() => installGlobalClickSounds(), []);
 
   useEffect(() => {
     supabase.auth.getSession().then(({ data }) => {
@@ -53,6 +58,7 @@ function App() {
     <div className="theme-root" data-theme={theme}>
       <AceOSBoot />
       <ThemeToggle theme={theme} onToggle={toggleTheme} />
+      <SoundToggle />
 
       <div className="terminal-frame">
         <AppHeader userName={userName} onLogout={isLoggedIn ? handleLogout : undefined} />
