@@ -43,8 +43,13 @@ export default function CharacterList({ userId }) {
 
       {!isLoading && !error && (
         <div className="agents-grid">
-          {characters.map((char) => (
-            <button key={char.id} onClick={() => handleOpenCharacter(char)} className="agent-card">
+          {characters.map((char, index) => (
+            <button
+              key={char.id}
+              onClick={() => handleOpenCharacter(char)}
+              className="agent-card"
+              style={{ '--i': index }}
+            >
               <div className="agent-photo-sim">👤</div>
               <div className="agent-name">{char.name}</div>
               <div className="text-xs opacity-60 mt-1">

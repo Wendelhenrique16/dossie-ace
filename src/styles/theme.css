@@ -620,3 +620,204 @@
     opacity: 0;
   }
 }
+
+/* ================= BOOT: AVISO DE SKIP ================= */
+
+.ace-boot-overlay {
+  cursor: pointer;
+}
+
+.ace-boot-skip-hint {
+  position: absolute;
+  bottom: 16px;
+  left: 0;
+  right: 0;
+  text-align: center;
+  font-size: 0.75rem;
+  opacity: 0.55;
+  pointer-events: none;
+}
+
+/* ================= ANIMAÇÕES TERMINAL + WEB ANTIGA (SÓ MODO ESCURO) =================
+ * Tudo abaixo vive em .theme-root[data-theme='dark']. O modo claro não recebe
+ * nenhuma destas regras. Durações entre 150ms e 300ms, CSS puro.
+ * Classes que o CharacterCreate usa: .step-content-enter, .step-nav-item,
+ * .is-active, .step-load-line (via StepLoadLine) e FlashValue/ScrambleText.
+ */
+
+/* --- Troca de passo: conteúdo entra de cima para baixo, em blocos --- */
+
+@keyframes ace-block-in {
+  from {
+    clip-path: inset(0 0 100% 0);
+    opacity: 0.3;
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+    opacity: 1;
+  }
+}
+
+.theme-root[data-theme='dark'] .step-content-enter > * {
+  animation: ace-block-in 200ms steps(6, end) backwards;
+}
+.theme-root[data-theme='dark'] .step-content-enter > *:nth-child(2) { animation-delay: 30ms; }
+.theme-root[data-theme='dark'] .step-content-enter > *:nth-child(3) { animation-delay: 60ms; }
+.theme-root[data-theme='dark'] .step-content-enter > *:nth-child(4) { animation-delay: 90ms; }
+.theme-root[data-theme='dark'] .step-content-enter > *:nth-child(5) { animation-delay: 120ms; }
+.theme-root[data-theme='dark'] .step-content-enter > *:nth-child(6) { animation-delay: 150ms; }
+.theme-root[data-theme='dark'] .step-content-enter > *:nth-child(n + 7) { animation-delay: 180ms; }
+
+/* --- Linha de status ao trocar de passo --- */
+
+.step-load-line {
+  display: none;
+}
+
+@keyframes ace-status-in {
+  from {
+    opacity: 0;
+    transform: translateX(-6px);
+  }
+}
+
+.theme-root[data-theme='dark'] .step-load-line {
+  display: block;
+  font-size: 0.75rem;
+  letter-spacing: 0.04em;
+  color: var(--text-color);
+  text-shadow: 0 0 4px var(--text-color);
+  margin-bottom: 8px;
+  animation: ace-status-in 150ms ease-out backwards;
+}
+
+.theme-root[data-theme='dark'] .step-load-line-ok {
+  font-weight: bold;
+}
+
+/* --- Item ativo da sidebar: prefixo ">" e cursor de bloco --- */
+
+.theme-root[data-theme='dark'] .step-nav-item.is-active::before {
+  content: '>';
+  margin-right: 6px;
+  text-shadow: 0 0 5px var(--text-color);
+}
+
+.theme-root[data-theme='dark'] .step-nav-item .block-cursor {
+  margin-left: 6px;
+  height: 12px;
+  width: 6px;
+}
+
+/* --- Modais: abertura estilo monitor CRT / janela de sistema antigo --- */
+
+@keyframes ace-overlay-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes ace-crt-open {
+  0% {
+    transform: scaleY(0.02);
+    filter: brightness(2.2);
+  }
+  70% {
+    transform: scaleY(1.02);
+    filter: brightness(1.3);
+  }
+  100% {
+    transform: scaleY(1);
+    filter: brightness(1);
+  }
+}
+
+@keyframes ace-modal-flicker {
+  0% {
+    box-shadow: 0 0 0 1px var(--text-color), 0 0 14px rgba(0, 255, 65, 0.5);
+  }
+  30% {
+    box-shadow: 0 0 0 1px rgba(0, 255, 65, 0.25), 0 0 3px rgba(0, 255, 65, 0.15);
+  }
+  55% {
+    box-shadow: 0 0 0 1px var(--text-color), 0 0 12px rgba(0, 255, 65, 0.45);
+  }
+  100% {
+    box-shadow: 0 0 0 1px var(--text-color), 0 0 8px rgba(0, 255, 65, 0.3);
+  }
+}
+
+.theme-root[data-theme='dark'] .modal-overlay {
+  animation: ace-overlay-in 120ms ease-out backwards;
+}
+
+.theme-root[data-theme='dark'] .modal-window {
+  transform-origin: center;
+  animation:
+    ace-crt-open 180ms ease-out backwards,
+    ace-modal-flicker 280ms linear backwards;
+  box-shadow: 0 0 0 1px var(--text-color), 0 0 8px rgba(0, 255, 65, 0.3);
+}
+
+/* --- Feedback: valores derivados e sorteios --- */
+
+@keyframes ace-flash-up {
+  from {
+    color: #9dff8a;
+    text-shadow: 0 0 10px #39ff14;
+  }
+}
+
+@keyframes ace-flash-down {
+  from {
+    color: #ffb000;
+    text-shadow: 0 0 10px #ff6a00;
+  }
+}
+
+.theme-root[data-theme='dark'] .value-flash--up {
+  animation: ace-flash-up 300ms ease-out;
+}
+
+.theme-root[data-theme='dark'] .value-flash--down {
+  animation: ace-flash-down 300ms ease-out;
+}
+
+.theme-root[data-theme='dark'] .scramble-active {
+  color: var(--text-color);
+  text-shadow: 0 0 6px var(--text-color);
+  animation: ace-flash-up 200ms ease-out;
+}
+
+/* --- Lista de personagens: entrada em cascata --- */
+
+@keyframes ace-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+.theme-root[data-theme='dark'] .agents-grid .agent-card {
+  animation: ace-card-in 220ms ease-out backwards;
+  animation-delay: calc(min(var(--i, 0), 10) * 40ms);
+}
+
+/* --- Acessibilidade: sem movimento --- */
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-root[data-theme='dark'] .step-content-enter > *,
+  .theme-root[data-theme='dark'] .step-load-line,
+  .theme-root[data-theme='dark'] .modal-overlay,
+  .theme-root[data-theme='dark'] .modal-window,
+  .theme-root[data-theme='dark'] .value-flash--up,
+  .theme-root[data-theme='dark'] .value-flash--down,
+  .theme-root[data-theme='dark'] .scramble-active,
+  .theme-root[data-theme='dark'] .agents-grid .agent-card {
+    animation: none;
+  }
+
+  .theme-root[data-theme='dark'] .step-nav-item .block-cursor {
+    animation: none;
+  }
+}
