@@ -94,6 +94,63 @@ function getNoiseBuffer(c) {
 }
 
 // ---------- zumbido ambiente ----------
+// Zumbido elétrico de lâmpada fluorescente / monitor CRT antigo: dente de serra
+// em 120Hz (o "bzzz" da rede elétrica) + reforços em 60Hz e 240Hz, passando por
+// um passa-baixa para ficar seco e quente, sem estridência. De 4 a 10 segundos
+// em 4 a 10 segundos acontece uma micro-falha (queda rápida de volume + estalo).
+
+const GLITCH_MIN_MS = 4000;
+const GLITCH_MAX_MS = 10000;
+
+function crackle(destination, when) {
+  const src = ctx.createBufferSource();
+  src.buffer = getNoiseBuffer(ctx);
+  const highpass = ctx.createBiquadFilter();
+  highpass.type = 'highpass';
+  highpass.frequency.value = 2500;
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(0.25, when);
+  gain.gain.exponentialRampToValueAtTime(0.0001, when + 0.014);
+  src.connect(highpass).connect(gain).connect(destination);
+  src.start(when, Math.random() * 1.5, 0.02);
+  src.onended = () => {
+    try {
+      src.disconnect();
+      gain.disconnect();
+    } catch {
+      // ignorado
+    }
+  };
+}
+
+// Queda/oscilação de 50 a 120ms no volume do zumbido + micro estalo elétrico.
+function playGlitch(current) {
+  const now = ctx.currentTime;
+  const param = current.hum.gain;
+  const dur = 0.05 + Math.random() * 0.07;
+  const depth = 0.15 + Math.random() * 0.3;
+  param.cancelScheduledValues(now);
+  param.setValueAtTime(1, now);
+  param.linearRampToValueAtTime(depth, now + 0.012);
+  param.linearRampToValueAtTime(0.7, now + dur * 0.5);
+  param.linearRampToValueAtTime(depth * 0.8, now + dur * 0.75);
+  param.linearRampToValueAtTime(1, now + dur + 0.02);
+  crackle(current.master, now + 0.005);
+  if (Math.random() < 0.3) crackle(current.master, now + dur);
+}
+
+function scheduleGlitch(current) {
+  const delay = GLITCH_MIN_MS + Math.random() * (GLITCH_MAX_MS - GLITCH_MIN_MS);
+  current.glitchTimer = setTimeout(() => {
+    if (ambient !== current) return;
+    try {
+      if (ctx.state === 'running' && !document.hidden) playGlitch(current);
+    } catch {
+      // ignorado
+    }
+    scheduleGlitch(current);
+  }, delay);
+}
 
 function startAmbient() {
   if (!enabled || ambient || !ctx || document.hidden) return;
@@ -106,35 +163,36 @@ function startAmbient() {
     master.gain.linearRampToValueAtTime(AMBIENT_LEVEL, now + FADE_S);
     master.connect(ctx.destination);
 
-    const humSine = ctx.createOscillator();
-    humSine.type = 'sine';
-    humSine.frequency.value = 60;
-    const humSineGain = ctx.createGain();
-    humSineGain.gain.value = 0.06;
-    humSine.connect(humSineGain).connect(master);
+    // "hum" é o ganho que as micro-falhas derrubam e devolvem a 1.
+    const hum = ctx.createGain();
+    hum.gain.value = 1;
+    hum.connect(master);
 
-    const humTri = ctx.createOscillator();
-    humTri.type = 'triangle';
-    humTri.frequency.value = 120.4; // levemente fora de fase com o 60Hz: batimento lento
-    const humTriGain = ctx.createGain();
-    humTriGain.gain.value = 0.04;
-    humTri.connect(humTriGain).connect(master);
+    const tone = ctx.createBiquadFilter();
+    tone.type = 'lowpass';
+    tone.frequency.value = 800;
+    tone.Q.value = 0.8;
+    tone.connect(hum);
 
-    const noise = ctx.createBufferSource();
-    noise.buffer = getNoiseBuffer(ctx);
-    noise.loop = true;
-    const lowpass = ctx.createBiquadFilter();
-    lowpass.type = 'lowpass';
-    lowpass.frequency.value = 700;
-    const noiseGain = ctx.createGain();
-    noiseGain.gain.value = 0.08;
-    noise.connect(lowpass).connect(noiseGain).connect(master);
+    const addOscillator = (type, freq, level) => {
+      const osc = ctx.createOscillator();
+      osc.type = type;
+      osc.frequency.value = freq;
+      const gain = ctx.createGain();
+      gain.gain.value = level;
+      osc.connect(gain).connect(tone);
+      osc.start();
+      return osc;
+    };
 
-    humSine.start();
-    humTri.start();
-    noise.start();
+    const sources = [
+      addOscillator('sawtooth', 120, 0.08), // o "bzzz" principal
+      addOscillator('sine', 60, 0.06), // corpo grave
+      addOscillator('sawtooth', 240, 0.02), // brilho leve
+    ];
 
-    ambient = { master, sources: [humSine, humTri, noise] };
+    ambient = { master, hum, sources, glitchTimer: null };
+    scheduleGlitch(ambient);
   } catch {
     ambient = null;
   }
@@ -144,6 +202,7 @@ function stopAmbient() {
   if (!ambient) return;
   const current = ambient;
   ambient = null;
+  clearTimeout(current.glitchTimer);
   try {
     const now = ctx.currentTime;
     const param = current.master.gain;
