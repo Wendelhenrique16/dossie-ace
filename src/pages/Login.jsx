@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { supabase } from '../lib/supabase';
 import BureaucraticLoader from '../components/BureaucraticLoader';
+import { playError } from '../lib/soundEngine';
 
 export default function Login() {
   const [email, setEmail] = useState('');
@@ -19,6 +20,7 @@ export default function Login() {
     e.preventDefault();
     if (email.trim() === '' || password.trim() === '') {
       setError('E-mail e senha são obrigatórios.');
+      playError();
       return;
     }
     setError(null);
@@ -31,6 +33,7 @@ export default function Login() {
     if (authError) {
       // Credencial errada: mostra o erro na hora, sem abrir a burocracia falsa.
       setError(authError.message);
+      playError();
       return;
     }
 

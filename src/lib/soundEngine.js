@@ -12,6 +12,10 @@
 const STORAGE_KEY = 'ace_sound_enabled';
 const FADE_S = 0.3;
 
+// Ajuste fino de volume: 1 = padrão atual, 0.5 = metade, 1.5 = mais alto.
+const SFX_LEVEL = 1;
+const AMBIENT_LEVEL = 1;
+
 let ctx = null;
 let sfxBus = null;
 let noiseBuffer = null;
@@ -50,7 +54,7 @@ function ensureContext() {
     if (!AudioCtx) return null;
     ctx = new AudioCtx();
     sfxBus = ctx.createGain();
-    sfxBus.gain.value = 0.5;
+    sfxBus.gain.value = SFX_LEVEL;
     sfxBus.connect(ctx.destination);
   } catch {
     ctx = null;
@@ -99,21 +103,21 @@ function startAmbient() {
 
     const master = ctx.createGain();
     master.gain.setValueAtTime(0, now);
-    master.gain.linearRampToValueAtTime(1, now + FADE_S);
+    master.gain.linearRampToValueAtTime(AMBIENT_LEVEL, now + FADE_S);
     master.connect(ctx.destination);
 
     const humSine = ctx.createOscillator();
     humSine.type = 'sine';
     humSine.frequency.value = 60;
     const humSineGain = ctx.createGain();
-    humSineGain.gain.value = 0.02;
+    humSineGain.gain.value = 0.06;
     humSine.connect(humSineGain).connect(master);
 
     const humTri = ctx.createOscillator();
     humTri.type = 'triangle';
     humTri.frequency.value = 120.4; // levemente fora de fase com o 60Hz: batimento lento
     const humTriGain = ctx.createGain();
-    humTriGain.gain.value = 0.005;
+    humTriGain.gain.value = 0.04;
     humTri.connect(humTriGain).connect(master);
 
     const noise = ctx.createBufferSource();
@@ -121,9 +125,9 @@ function startAmbient() {
     noise.loop = true;
     const lowpass = ctx.createBiquadFilter();
     lowpass.type = 'lowpass';
-    lowpass.frequency.value = 450;
+    lowpass.frequency.value = 700;
     const noiseGain = ctx.createGain();
-    noiseGain.gain.value = 0.02;
+    noiseGain.gain.value = 0.08;
     noise.connect(lowpass).connect(noiseGain).connect(master);
 
     humSine.start();
@@ -303,46 +307,46 @@ function safe(fn) {
 export const playClick = safe(() => {
   const c = ready();
   if (!c || !throttle('click', 25)) return;
-  noiseBurst(c, { dur: 0.025, vol: 0.22, freq: 2600 });
-  tone(c, { freq: 170, type: 'sine', dur: 0.03, vol: 0.12 });
+  noiseBurst(c, { dur: 0.03, vol: 0.5, freq: 2600 });
+  tone(c, { freq: 170, type: 'sine', dur: 0.035, vol: 0.3 });
 });
 
 /** Clique + bip curtíssimo (troca de setor na sidebar). */
 export const playNav = safe(() => {
   const c = ready();
   if (!c || !throttle('nav', 40)) return;
-  noiseBurst(c, { dur: 0.02, vol: 0.18, freq: 2200 });
-  tone(c, { freq: 1250, type: 'square', start: 0.015, dur: 0.035, vol: 0.07 });
+  noiseBurst(c, { dur: 0.025, vol: 0.4, freq: 2200 });
+  tone(c, { freq: 1250, type: 'square', start: 0.015, dur: 0.04, vol: 0.16 });
 });
 
 /** Bip grave duplo ao abrir modal. */
 export const playModalOpen = safe(() => {
   const c = ready();
   if (!c || !throttle('modal', 150)) return;
-  tone(c, { freq: 220, type: 'square', dur: 0.05, vol: 0.09 });
-  tone(c, { freq: 165, type: 'square', start: 0.075, dur: 0.06, vol: 0.09 });
+  tone(c, { freq: 220, type: 'square', dur: 0.06, vol: 0.2 });
+  tone(c, { freq: 165, type: 'square', start: 0.08, dur: 0.07, vol: 0.2 });
 });
 
 /** Tick mínimo (sorteios e progresso). Espaçado para não virar metralhadora. */
 export const playTick = safe(() => {
   const c = ready();
   if (!c || !throttle('tick', 60)) return;
-  tone(c, { freq: 1800, type: 'square', dur: 0.012, vol: 0.045 });
+  tone(c, { freq: 1800, type: 'square', dur: 0.016, vol: 0.16 });
 });
 
 /** Dois bipes ascendentes (sucesso). */
 export const playConfirm = safe(() => {
   const c = ready();
   if (!c) return;
-  tone(c, { freq: 660, type: 'square', dur: 0.06, vol: 0.08 });
-  tone(c, { freq: 990, type: 'square', start: 0.085, dur: 0.08, vol: 0.08 });
+  tone(c, { freq: 660, type: 'square', dur: 0.07, vol: 0.18 });
+  tone(c, { freq: 990, type: 'square', start: 0.09, dur: 0.09, vol: 0.18 });
 });
 
 /** Bip grave curto (erro de login/validação). */
 export const playError = safe(() => {
   const c = ready();
   if (!c) return;
-  tone(c, { freq: 130, type: 'square', dur: 0.18, vol: 0.1, slideTo: 95 });
+  tone(c, { freq: 130, type: 'square', dur: 0.2, vol: 0.22, slideTo: 95 });
 });
 
 // ---------- cliques globais ----------
